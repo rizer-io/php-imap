@@ -391,6 +391,7 @@ class Client {
     /**
      * Determine if connection was established and connect if not.
      * Returns true if the connection was closed and has been reopened.
+     * The previously selected folder is selected again after a reconnect.
      *
      * @throws ConnectionFailedException
      * @throws AuthFailedException
@@ -400,15 +401,21 @@ class Client {
      * @throws ResponseException
      */
     public function checkConnection(): bool {
+        $folder_path = $this->active_folder;
+        $was_disconnected = false;
         try {
             if (!$this->isConnected()) {
                 $this->connect();
-                return true;
+                $was_disconnected = true;
             }
         } catch (\Throwable) {
             $this->connect();
         }
-        return false;
+        // connect() goes through disconnect(), which clears the active folder
+        if (is_string($folder_path) && $this->active_folder === null) {
+            $this->openFolder($folder_path, true);
+        }
+        return $was_disconnected;
     }
 
     /**
